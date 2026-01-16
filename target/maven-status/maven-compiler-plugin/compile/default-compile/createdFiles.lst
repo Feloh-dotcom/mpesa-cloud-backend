@@ -1,0 +1,6 @@
+com\cloud\mpesa\MpesaBackendApplication.class
+com\cloud\mpesa\controller\MpesaCallbackController.class
+com\cloud\mpesa\model\Payment.class
+com\cloud\mpesa\websocket\PaymentWebSocketHandler.class
+com\cloud\mpesa\repository\PaymentRepository.class
+com\cloud\mpesa\websocket\WebSocketConfig.class
