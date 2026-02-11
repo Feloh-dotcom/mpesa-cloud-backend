@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Dashboard - Real Time Monitoring</title>
+    <link rel="stylesheet" href="/dashboard.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>LittleCayman Sales Dashboard</h1>
+                <div class="header-actions">
+                    <span id="user-info" class="user-info"></span>
+                    <button id="logout-btn" class="btn btn-danger">Logout</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Authentication Section -->
+            <div id="auth-section" class="auth-section">
+                <div class="auth-container">
+                    <div class="form-logo">
+                        <img src="images/cayman 2.png" alt="LittleCayman">
+                    </div>
+                    <form id="login-form" class="login-form" method="POST" autocomplete="off">
+                        <div class="form-group">
+                            <label for="username">Username</label>
+                            <input type="text" id="username" name="username" required placeholder="Enter your username" autocomplete="off">
+                        </div>
+                        <div class="form-group">
+                            <label for="password">Password</label>
+                            <div class="password-wrapper">
+                                <input type="password" id="password" name="password" required placeholder="Enter your password" autocomplete="off">
+                                <button type="button" class="toggle-password" onclick="togglePassword()"></button>
+                            </div>
+                        </div>
+                        <div class="form-group checkbox">
+                            <input type="checkbox" id="remember-me" name="remember-me">
+                            <label for="remember-me">Remember me</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Log In</button>
+                        <a href="#" id="forgot-password-link" class="forgot-password-link">Forgot your password?</a>
+                    </form>
+                    
+                    <div id="auth-error" class="error-message"></div>
+                    <div id="auth-success" class="success-message"></div>
+                </div>
+            </div>
+
+            <!-- Forgot Password Modal -->
+            <div id="forgot-password-modal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeForgotPasswordModal()">&times;</button>
+                    <h2>Reset Your Password</h2>
+                    
+                    <!-- Step 1: Request Reset -->
+                    <div id="reset-step-1" class="reset-step">
+                        <p>Enter your username to request a password reset</p>
+                        <form id="reset-request-form">
+                            <div class="form-group">
+                                <label for="reset-username">Username</label>
+                                <input type="text" id="reset-username" name="username" required placeholder="Enter your username">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Send Reset Code</button>
+                        </form>
+                        <div id="reset-error" class="error-message"></div>
+                        <div id="reset-success" class="success-message"></div>
+                    </div>
+
+                    <!-- Step 2: Enter Reset Code and New Password -->
+                    <div id="reset-step-2" class="reset-step" style="display: none;">
+                        <p>Enter the reset code sent to your registered email and create a new password</p>
+                        <form id="reset-password-form">
+                            <div class="form-group">
+                                <label for="reset-code">Reset Code</label>
+                                <input type="text" id="reset-code" name="resetCode" required placeholder="Enter the code from your email">
+                            </div>
+                            <div class="form-group">
+                                <label for="new-password">New Password</label>
+                                <input type="password" id="new-password" name="newPassword" required placeholder="Enter your new password">
+                            </div>
+                            <div class="form-group">
+                                <label for="confirm-password">Confirm Password</label>
+                                <input type="password" id="confirm-password" name="confirmPassword" required placeholder="Confirm your new password">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Reset Password</button>
+                        </form>
+                        <div id="reset-error-2" class="error-message"></div>
+                        <div id="reset-success-2" class="success-message"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Section (hidden until authenticated) -->
+            <div id="dashboard-section" class="dashboard-section" style="display: none;">
+                
+                <!-- Summary Cards -->
+                <section class="summary-section">
+                    <div class="summary-card">
+                        <h3>Today's Sales</h3>
+                        <p class="big-number" id="total-sales">0</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Total Amount</h3>
+                        <p class="big-number" id="total-amount">KES 0</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Items Sold</h3>
+                        <p class="big-number" id="total-items">0</p>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Avg Transaction</h3>
+                        <p class="big-number" id="avg-transaction">KES 0</p>
+                    </div>
+                </section>
+
+                <!-- Controls Section -->
+                <section class="controls-section">
+                    <div class="control-group">
+                        <label for="view-type">View:</label>
+                        <select id="view-type">
+                            <option value="today">Today's Sales</option>
+                            <option value="latest">Latest 50 Sales</option>
+                            <option value="range">Custom Date Range</option>
+                            <option value="till">By Till</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group" id="date-range-group" style="display: none;">
+                        <label for="start-date">Start Date:</label>
+                        <input type="date" id="start-date">
+                        <label for="end-date">End Date:</label>
+                        <input type="date" id="end-date">
+                        <button id="filter-btn" class="btn btn-secondary">Filter</button>
+                    </div>
+
+                    <div class="control-group" id="till-group" style="display: none;">
+                        <label for="till-select">Till ID:</label>
+                        <input type="text" id="till-select" placeholder="Enter till ID">
+                        <button id="filter-till-btn" class="btn btn-secondary">Filter</button>
+                    </div>
+
+                    <button id="refresh-btn" class="btn btn-secondary">🔄 Refresh</button>
+                </section>
+
+                <!-- Connection Status -->
+                <section class="status-section">
+                    <span id="connection-status" class="status-indicator disconnected">● Disconnected</span>
+                    <span id="update-indicator" class="status-indicator" style="display: none;">● New Sale</span>
+                </section>
+
+                <!-- Sales Table -->
+                <section class="sales-table-section">
+                    <h2>Sales Records</h2>
+                    <div class="table-wrapper">
+                        <table id="sales-table" class="sales-table">
+                            <thead>
+                                <tr>
+                                    <th>Sale ID</th>
+                                    <th>Time</th>
+                                    <th>Till</th>
+                                    <th>Amount (KES)</th>
+                                    <th>Items</th>
+                                    <th>Product(s)</th>
+                                    <th>Payment</th>
+                                    <th>Customer</th>
+                                    <th>Operator</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sales-tbody">
+                                <tr>
+                                    <td colspan="9" class="empty-message">No sales to display. Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <button id="prev-page-btn" class="btn btn-secondary">← Previous</button>
+                        <span id="page-info">Page 1</span>
+                        <button id="next-page-btn" class="btn btn-secondary">Next →</button>
+                    </div>
+                </section>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Sales Dashboard v1.0 | Real-time monitoring system | For Admins & Developers Only</p>
+        </footer>
+    </div>
+
+    <script src="/dashboard.js?v=20260204"></script>
+</body>
+</html>

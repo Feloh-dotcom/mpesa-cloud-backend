@@ -1,0 +1,227 @@
+# =============================================================================
+# Spring Boot Production Configuration (application-prod.yml)
+# =============================================================================
+# USAGE: Run with: java -jar app.jar --spring.profiles.active=prod
+# 
+# Or set environment variable: SPRING_PROFILES_ACTIVE=prod
+# 
+# CRITICAL: Set these environment variables before starting:
+# - DATABASE_URL: jdbc:mysql://91.143.244.70:3306/mpesa_cloud
+# - DB_USER: mpesa_user
+# - DB_PASSWORD: Nyati254@Felix
+# - JWT_SECRET: Your secure 256-bit base64 encoded secret key
+# =============================================================================
+
+spring:
+  application:
+    name: "M-Pesa Cloud Backend - Production"
+    version: "1.0.0"
+  
+  profiles:
+    active: prod
+
+  # =========================================================================
+  # DATABASE CONFIGURATION (Production)
+  # =========================================================================
+  datasource:
+    # Use environment variables in production
+    url: ${DATABASE_URL:jdbc:mysql://91.143.244.70:3306/mpesa_cloud?useSSL=true&serverTimezone=UTC&allowPublicKeyRetrieval=false}
+    username: ${DB_USER:mpesa_user}
+    password: ${DB_PASSWORD:Nyati254@Felix}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    
+    # Connection Pool Configuration (optimized for concurrent POS requests)
+    hikari:
+      maximum-pool-size: 30          # Max connections for POS terminals
+      minimum-idle: 10               # Min always ready
+      connection-timeout: 30000      # Wait 30s for connection
+      idle-timeout: 600000           # 10 minutes idle timeout
+      max-lifetime: 1800000          # 30 minutes max lifetime
+      auto-commit: true
+      pool-name: "HikariPool-Production-POS"
+      leak-detection-threshold: 60000
+      connection-test-query: "SELECT 1"
+      register-mbeans: true
+
+  # =========================================================================
+  # JPA / HIBERNATE CONFIGURATION (Production)
+  # =========================================================================
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: validate  # DO NOT USE 'update' in production
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+        implicit-strategy: org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyJpaImpl
+    
+    # CRITICAL: Disable SQL logging in production
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        use_sql_comments: false
+        generate_statistics: false
+        jdbc:
+          batch_size: 20
+          fetch_size: 50
+        order_inserts: true
+        order_updates: true
+
+  # =========================================================================
+  # SERVER CONFIGURATION (Production - POS Terminal Support)
+  # =========================================================================
+  server:
+    port: 8085
+    servlet:
+      context-path: /
+    ssl:
+      enabled: false
+    
+    # HTTP Concurrency Settings for Multiple POS Terminals
+    tomcat:
+      # Thread pool configuration
+      threads:
+        max: 200           # Max concurrent request-handling threads
+        min-spare: 10      # Min threads always ready
+      
+      # Connection settings
+      max-connections: 2000      # Max TCP connections
+      accept-count: 100          # Queue size when threads exhausted
+      max-http-post-size: 10485760  # 10MB max POST size
+      
+      # Timeouts
+      connection-timeout: 60000   # 60 seconds for connection
+      keep-alive-timeout: 60000   # 60 seconds keep-alive
+      
+      # Protocol support
+      processor-cache: 200
+      threads-daemon: true
+    
+    # HTTP/2 support for modern POS terminals
+    http2:
+      enabled: true
+    
+    # Compression for bandwidth optimization
+    compression:
+      enabled: true
+      min-response-size: 1024
+      mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/octet-stream
+    
+    # Graceful shutdown
+    shutdown: graceful
+  
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  
+  # =========================================================================
+  # SECURITY CONFIGURATION (Production)
+  # =========================================================================
+  security:
+    user:
+      name: ${SPRING_SECURITY_USER_NAME:admin}
+      password: ${SPRING_SECURITY_USER_PASSWORD:Nyati254@}
+      roles: ADMIN
+
+  # =========================================================================
+  # JACKSON CONFIGURATION (Production)
+  # =========================================================================
+  jackson:
+    time-zone: Africa/Nairobi
+    default-property-inclusion: non_null
+    serialization:
+      fail-on-empty-beans: false
+      write-dates-as-timestamps: true
+
+# =============================================================================
+# M-PESA CONFIGURATION (Production Domain)
+# =============================================================================
+mpesa:
+  short-code: 174379
+  till-number: 123456
+  callback-url: https://smarteq.shop/api/mpesa/c2b/confirmation
+  validation-url: https://smarteq.shop/api/mpesa/c2b/validation
+  confirmation-url: https://smarteq.shop/api/mpesa/c2b/confirmation
+
+# =============================================================================
+# JWT CONFIGURATION (Production - USE ENVIRONMENT VARIABLE!)
+# =============================================================================
+jwt:
+  # CRITICAL: Must be overridden with JWT_SECRET environment variable
+  # Current secret configured for smarteq.shop production
+  secret: ${JWT_SECRET:J9nJy46ADoM8uOh1W6rBPwc+kqHIutRWh9iEBULvcIw=}
+  expiration: 86400000  # 24 hours in milliseconds
+
+# =============================================================================
+# LOGGING CONFIGURATION (Production - Comprehensive Request Logging)
+# =============================================================================
+logging:
+  # Logging levels for different components
+  level:
+    root: WARN
+    com.cloud.mpesa: INFO                             # Application logs
+    com.cloud.mpesa.config.RequestLoggingConfig: INFO # Request logging
+    org.springframework.security: WARN                # Security logs
+    org.springframework.web: WARN                     # Web framework logs
+    org.springframework.web.servlet.mvc: WARN         # MVC logs
+    org.hibernate: WARN                               # JPA/Hibernate logs
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql: WARN
+    org.apache.http: WARN                             # HTTP client logs
+  
+  # Logging pattern with detailed context
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%-15thread] %-5level %-50logger{50} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%-15thread] %-5level %-50logger{50} - %msg%n"
+  
+  # File logging configuration for request tracking
+  file:
+    name: logs/app.log                  # Main application log
+    max-size: 50MB                      # Rotate after 50MB
+    max-history: 30                     # Keep last 30 days
+    total-size-cap: 1GB                 # Total log file size limit
+  
+  # Alternative: Use logback-spring.xml for advanced configuration
+  config: optional:classpath:logback-spring.xml
+
+# =============================================================================
+# ACTUATOR / MANAGEMENT ENDPOINTS (Production)
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+      base-path: /actuator
+  
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  
+  metrics:
+    enable:
+      jvm: true
+      process: true
+      system: true
+
+# =============================================================================
+# PRODUCTION RECOMMENDATIONS
+# =============================================================================
+# 1. Change database password immediately after first deployment
+# 2. Generate new JWT secret: 
+#    $ openssl rand -base64 32
+# 3. Enable firewall rules to restrict access
+# 4. Use SSL/TLS certificates (Let's Encrypt)
+# 5. Monitor logs regularly for security alerts
+# 6. Set up database backups (daily minimum)
+# 7. Configure log rotation (already set with max-history: 30)
+# 8. Test disaster recovery procedures
+# 9. Keep dependencies updated
+# 10. Implement rate limiting at reverse proxy level

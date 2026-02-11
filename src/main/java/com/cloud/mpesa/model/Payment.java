@@ -1,44 +1,53 @@
 package com.cloud.mpesa.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-
-@Entity
 public class Payment {
 
-    @Id
-    private String receiptNumber;
+    private String receipt_number;
 
-    private String phoneNumber;
+    private String phone_number;
+    
     private double amount;
+    
     private String status;
 
     public Payment() {}
 
-    public Payment(String receiptNumber, String phoneNumber, double amount, String status) {
-        this.receiptNumber = receiptNumber;
-        this.phoneNumber = phoneNumber;
+    public Payment(String receipt_number, String phone_number, double amount, String status) {
+        this.receipt_number = receipt_number;
+        this.phone_number = phone_number;
         this.amount = amount;
         this.status = status;
     }
 
     public String getReceiptNumber() {
-        return receiptNumber;
+        return receipt_number;
     }
 
-    public void setReceiptNumber(String receiptNumber) {
-        this.receiptNumber = receiptNumber;
+    public void setReceiptNumber(String receipt_number) {
+        this.receipt_number = receipt_number;
     }
 
     public String getPhoneNumber() {
-        return phoneNumber;
+        return phone_number;
+    }
+
+    public void setPhoneNumber(String phone_number) {
+        this.phone_number = phone_number;
     }
 
     public double getAmount() {
         return amount;
     }
 
+    public void setAmount(double amount) {
+        this.amount = amount;
+    }
+
     public String getStatus() {
         return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 }

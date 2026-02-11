@@ -9,15 +9,22 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
-    private final PaymentWebSocketHandler handler;
+    private final PaymentWebSocketHandler paymentHandler;
+    private final SalesWebSocketHandler salesHandler;
 
-    public WebSocketConfig(PaymentWebSocketHandler handler) {
-        this.handler = handler;
+    public WebSocketConfig(PaymentWebSocketHandler paymentHandler, SalesWebSocketHandler salesHandler) {
+        this.paymentHandler = paymentHandler;
+        this.salesHandler = salesHandler;
     }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(handler, "/ws/payments")
+        // M-Pesa payment notifications for POS
+        registry.addHandler(paymentHandler, "/ws/payments")
+                .setAllowedOrigins("*");
+        
+        // Sales dashboard real-time updates
+        registry.addHandler(salesHandler, "/ws/dashboard")
                 .setAllowedOrigins("*");
     }
 }

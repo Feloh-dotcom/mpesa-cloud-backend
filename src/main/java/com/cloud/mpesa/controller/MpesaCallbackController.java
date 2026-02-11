@@ -1,29 +1,46 @@
 package com.cloud.mpesa.controller;
 
 import com.cloud.mpesa.model.Payment;
+import com.cloud.mpesa.entity.PaymentEntity;
 import com.cloud.mpesa.repository.PaymentRepository;
 import com.cloud.mpesa.websocket.PaymentWebSocketHandler;
+import com.cloud.mpesa.service.PaymentService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.logging.Logger;
 
+/**
+ * Legacy callback endpoint - kept for backward compatibility
+ * New implementations should use C2BConfirmationController
+ */
 @RestController
 @RequestMapping("/mpesa")
 public class MpesaCallbackController {
 
+    private static final Logger logger = Logger.getLogger(MpesaCallbackController.class.getName());
+
     private final PaymentRepository repository;
     private final PaymentWebSocketHandler webSocketHandler;
+    private final PaymentService paymentService;
 
     public MpesaCallbackController(PaymentRepository repository,
-                                   PaymentWebSocketHandler webSocketHandler) {
+                                   PaymentWebSocketHandler webSocketHandler,
+                                   PaymentService paymentService) {
         this.repository = repository;
         this.webSocketHandler = webSocketHandler;
+        this.paymentService = paymentService;
     }
 
+    /**
+     * Legacy callback endpoint for STK Push results
+     */
     @PostMapping("/callback")
     public ResponseEntity<String> receiveCallback(@RequestBody Map<String, Object> payload) {
+
+        logger.info("Received callback via legacy endpoint");
 
         try {
             Map<String, Object> body =
@@ -35,6 +52,7 @@ public class MpesaCallbackController {
             Integer resultCode = (Integer) stk.get("ResultCode");
 
             if (resultCode == null || resultCode != 0) {
+                logger.warning("Payment failed with result code: " + resultCode);
                 return ResponseEntity.ok("Payment failed");
             }
 
@@ -61,20 +79,18 @@ public class MpesaCallbackController {
             }
 
             if (receipt == null) {
+                logger.warning("Missing receipt number in callback");
                 return ResponseEntity.badRequest().body("Missing receipt number");
             }
 
-            Payment payment = new Payment(receipt, phone, amount, "CONFIRMED");
-            repository.save(payment);
+            // Use payment service to process payment
+            paymentService.processPaymentConfirmation(receipt, phone, amount, "DEFAULT", phone);
 
-            // Notify uniCenta POS via WebSocket
-            webSocketHandler.notifyPos(
-                    "PAYMENT_CONFIRMED|" + receipt + "|" + amount
-            );
-
+            logger.info("Payment processed via legacy callback: " + receipt);
             return ResponseEntity.ok("Processed");
 
         } catch (Exception e) {
+            logger.severe("Error in legacy callback: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.badRequest().body("Invalid callback");
         }
